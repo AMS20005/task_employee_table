@@ -1,13 +1,49 @@
+
 <?php
 session_start();
+require_once 'config.php';
 
 if (!isset($_SESSION['admin_id'])) {
     header("Location: login.php");
     exit;
 }
-$isSuperAdmin = $_SESSION['admin_role'] === 'super_admin';
 
+$session_id = session_id();
+$user_id = $_SESSION['admin_id'];
+
+// Check if this session belongs to this user
+$stmt = mysqli_prepare(
+    $conn,
+    "SELECT id FROM session WHERE id = ? AND hr_id = ?"
+);
+
+if (!$stmt) {
+    die("Prepare failed: " . mysqli_error($conn));
+}
+
+mysqli_stmt_bind_param($stmt, "si", $session_id, $user_id);
+mysqli_stmt_execute($stmt);
+
+$result = mysqli_stmt_get_result($stmt);
+
+if (!$result) {
+    die("Query failed: " . mysqli_error($conn));
+}
+
+if (mysqli_num_rows($result) === 0) {
+    session_unset();
+    session_destroy();
+
+    header("Location: login.php");
+    exit;
+}
+
+mysqli_stmt_close($stmt);
+
+$isSuperAdmin = $_SESSION['admin_role'] === 'super_admin';
+$username = $_SESSION['admin_username'];
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
     <head>
@@ -21,30 +57,42 @@ $isSuperAdmin = $_SESSION['admin_role'] === 'super_admin';
         
     </head>
     <body >
-       <div class="header" style="padding: 20px;">
         
-         <table border="1" id="employeeTable">
-            <caption>Employee Table</caption>
-            <thead>
-                <tr>
-                    <th>emp id</th>
-                    <th>fullname</th>
-                    <th>email</th>
-                    <th>date of birth</th>
-                    <th>date of joining</th>
-                    <th>salary</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody> 
-            </tbody>
-        </table>
-        <?php if ($isSuperAdmin): ?>
-            <button id="addemployee" onclick="openAddModal()">Add Employee</button>
-        <?php endif; ?>
-        <a href="logout.php">
-            <button id="logoutBtn" type="button" style="background:#e74c3c; color:white; padding:8px 15px; text-decoration:none; border-radius:5px;">Logout</button>
-        </a>
+
+       <div class="header" style="padding: 20px;">
+            <?php  
+                echo "<h4>Welcome $username</h4>";
+            ?>
+            <table border="1" id="employeeTable">
+                <caption>Employee Table</caption>
+                <thead>
+                    <tr>
+                        <th>Emp ID</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Date of Birth</th>
+                        <th>Date of Joining</th>
+                        <th>Salary</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody> 
+                </tbody>
+            </table>
+            <?php if ($isSuperAdmin): ?>
+            <a href="hr.php">
+            <button class="hrBtn" type="button">Manage HR</button>
+         </a>
+         <?php endif; ?>
+            <a href="logout.php">
+                <button id="logoutBtn" type="button" >Logout</button>
+            </a>
+            
+            <?php if ($isSuperAdmin): ?>
+    <button type="button" id="addemployee" onclick="openAddModal()">
+        Add Employee
+    </button>
+<?php endif; ?>
        </div>
        
        <div id="empModal" class="modal-overlay">
@@ -73,6 +121,7 @@ $isSuperAdmin = $_SESSION['admin_role'] === 'super_admin';
                         <button type="button" class="btn-cancel" onclick="closeModal('empModal')">Cancel</button>
                     </div>
                 </form>
+
             </div>
        </div>
 
@@ -88,6 +137,7 @@ $isSuperAdmin = $_SESSION['admin_role'] === 'super_admin';
             </div>
        </div>
 
+       
         <script>
             const isSuperAdmin = <?php echo json_encode($_SESSION['admin_role'] === 'super_admin'); ?>;
 
@@ -108,7 +158,8 @@ $isSuperAdmin = $_SESSION['admin_role'] === 'super_admin';
                     "pageLength": 10, 
                     "info": false,
                     "lengthChange": false,
-                    "searching": false,
+                    "searching": true,
+                    
                     "ordering": false,
                     "drawCallback": function(settings) {
                         var api = this.api();
@@ -121,6 +172,7 @@ $isSuperAdmin = $_SESSION['admin_role'] === 'super_admin';
                     }
                 });
             });
+            
 
             
             function openAddModal() {
