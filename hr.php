@@ -349,12 +349,13 @@ if (isset($_POST['delete_hr'])) {
               <?php
                 $sql = "SELECT * FROM HR";
                 $result = mysqli_query($conn, $sql);
+                $no = 1;
 
                 while ($row = mysqli_fetch_assoc($result)) {
 
                     echo "<tr>";
 
-                    echo "<td>" . $row['id'] . "</td>";
+                    echo "<td>" . htmlspecialchars($no++) . "</td>";
                     echo "<td>" . htmlspecialchars($row['user_name']) . "</td>";
                     echo "<td>" . htmlspecialchars($row['email']) . "</td>";
                     echo "<td>" . htmlspecialchars($row['role']) . "</td>";

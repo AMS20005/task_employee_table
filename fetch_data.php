@@ -60,7 +60,7 @@ $data = array();
 $no   = $start + 1;
 
 while ($row = mysqli_fetch_assoc($result)) {
-    $id       = intval($row['emp_id']);
+    $id       = intval($row[$no++]);
     $fullname = htmlspecialchars($row['fullname'] ?? '', ENT_QUOTES, 'UTF-8');
     $email    = htmlspecialchars($row['email'] ?? '', ENT_QUOTES, 'UTF-8');
     $dob      = htmlspecialchars($row['date_of_birth'] ?? '', ENT_QUOTES, 'UTF-8');
